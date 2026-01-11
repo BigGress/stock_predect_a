@@ -5,14 +5,18 @@ import mplfinance as mpf
 from quantify_stock.screener.run import run_screener
 from quantify_stock.data.daily_bars import load_or_fetch_daily
 from quantify_stock.signals.volume_rules import calculate_volume_signals
+from quantify_stock.ui.i18n import t
 
 st.set_page_config(
-    page_title="Quantify Stock UI",
+    page_title=t("page.title"),
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-st.title("Quantify Stock - Signal Screener")
+st.title(t("app.title"))
+
+UNIVERSE_ALL = "all"
+UNIVERSE_CUSTOM = "custom"
 
 if "screener_result" not in st.session_state:
     st.session_state.screener_result = None
@@ -21,39 +25,44 @@ if "run_params" not in st.session_state:
 
 # Sidebar - Parameters
 with st.sidebar:
-    st.header("Parameters")
-    
+    st.header(t("sidebar.parameters"))
+
     # 1. Universe
-    st.subheader("Universe")
-    universe_type = st.radio("Type", ["All A-Shares", "Custom Symbols"], index=0)
+    st.subheader(t("sidebar.universe"))
+    universe_type = st.radio(
+        t("sidebar.universe.type"),
+        [UNIVERSE_ALL, UNIVERSE_CUSTOM],
+        index=0,
+        format_func=lambda v: t(f"sidebar.universe.{v}"),
+    )
     custom_symbols = ""
-    if universe_type == "Custom Symbols":
-        custom_symbols = st.text_area("Symbols (comma/space separated)", "000001.SZ, 600000.SH")
-        
+    if universe_type == UNIVERSE_CUSTOM:
+        custom_symbols = st.text_area(t("sidebar.universe.custom_symbols"), "000001.SZ, 600000.SH")
+
     # 2. Date Range
-    st.subheader("Date Range")
+    st.subheader(t("sidebar.date_range"))
     today = datetime.date.today()
     default_start = today - datetime.timedelta(days=30)
     
-    start_date = st.date_input("Start Date", default_start)
-    end_date = st.date_input("End Date", today)
+    start_date = st.date_input(t("sidebar.start_date"), default_start)
+    end_date = st.date_input(t("sidebar.end_date"), today)
     
     # 3. Signal Parameters
-    st.subheader("Volume Signals")
-    high_vol_mult = st.number_input("High Volume Multiplier", value=1.5, step=0.1)
-    double_vol_mult = st.number_input("Double Volume Multiplier", value=1.9, step=0.1)
+    st.subheader(t("sidebar.volume_signals"))
+    high_vol_mult = st.number_input(t("sidebar.high_volume_multiplier"), value=1.5, step=0.1)
+    double_vol_mult = st.number_input(t("sidebar.double_volume_multiplier"), value=1.9, step=0.1)
     
     # 4. Run
-    run_btn = st.button("Run Screener", type="primary")
+    run_btn = st.button(t("sidebar.run"), type="primary")
 
 # Execution Logic
 if run_btn:
     status_container = st.container()
     with status_container:
-        st.info("Preparing execution...")
+        st.info(t("status.preparing"))
         
         symbols = None
-        if universe_type == "Custom Symbols":
+        if universe_type == UNIVERSE_CUSTOM:
             raw = custom_symbols.replace(",", " ").split()
             symbols = [s.strip() for s in raw if s.strip()]
             
@@ -66,7 +75,7 @@ if run_btn:
         }
         
         try:
-            with st.spinner("Running screener... This may take a while."):
+            with st.spinner(t("status.running")):
                 df = run_screener(
                     symbols=symbols,
                     start_date=s_str,
@@ -82,7 +91,7 @@ if run_btn:
             }
                 
         except Exception as e:
-            st.error(f"Execution failed: {e}")
+            st.error(t("error.execution_failed").format(err=e))
 
 # Display Logic
 if st.session_state.screener_result is not None:
@@ -90,37 +99,37 @@ if st.session_state.screener_result is not None:
     run_params = st.session_state.run_params
     
     st.divider()
-    st.subheader("Screening Results")
+    st.subheader(t("results.title"))
     
     if df.empty:
-        st.warning("No results found matching criteria.")
+        st.warning(t("results.none"))
     else:
-        st.success(f"Found {len(df)} records.")
+        st.success(t("results.found").format(count=len(df)))
         
         # Export & Metadata
         col_d1, col_d2 = st.columns([1, 4])
         with col_d1:
             csv = df.to_csv(index=False).encode('utf-8')
             st.download_button(
-                label="Download CSV",
+                label=t("results.download_csv"),
                 data=csv,
                 file_name=f"screener_results_{run_params['start_date']}_{run_params['end_date']}.csv",
                 mime="text/csv",
             )
         with col_d2:
-            with st.expander("Show Reproduction Metadata"):
+            with st.expander(t("results.repro_meta")):
                 st.json(run_params)
 
         st.dataframe(df)
         
         st.divider()
-        st.subheader("Detail Inspection")
+        st.subheader(t("detail.title"))
         
         res_symbols = sorted(df['symbol'].unique().tolist())
         col1, col2 = st.columns([1, 3])
         
         with col1:
-            selected_symbol = st.selectbox("Select Symbol", res_symbols)
+            selected_symbol = st.selectbox(t("detail.select_symbol"), res_symbols)
             
         if selected_symbol:
             try:
@@ -137,10 +146,10 @@ if st.session_state.screener_result is not None:
                 viz_df = full_df[mask].copy()
                 
                 if viz_df.empty:
-                    st.warning("No data in visualization range.")
+                    st.warning(t("detail.no_data"))
                 else:
                     viz_df.set_index("date", inplace=True)
-                    viz_df.index.name = "Date"
+                    viz_df.index.name = t("plot.date")
                     
                     # Prepare plots
                     add_plots = []
@@ -149,7 +158,16 @@ if st.session_state.screener_result is not None:
                         sig = viz_df["low"] * 0.98
                         sig[~viz_df["double_vol"]] = float('nan')
                         if not sig.isna().all():
-                            add_plots.append(mpf.make_addplot(sig, type='scatter', markersize=50, marker='^', color='r', label='Dbl Vol'))
+                            add_plots.append(
+                                mpf.make_addplot(
+                                    sig,
+                                    type='scatter',
+                                    markersize=50,
+                                    marker='^',
+                                    color='r',
+                                    label=t("plot.double_vol"),
+                                )
+                            )
                             
                     fig, ax = mpf.plot(
                         viz_df,
@@ -165,8 +183,8 @@ if st.session_state.screener_result is not None:
                     st.pyplot(fig)
                     
             except Exception as e:
-                st.error(f"Viz Error: {e}")
+                st.error(t("error.viz").format(err=e))
 
 else:
     if not run_btn:
-        st.markdown("### Welcome\nSelect parameters on the left and click **Run Screener**.")
+        st.markdown(t("welcome"))
