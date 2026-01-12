@@ -52,7 +52,13 @@ with st.sidebar:
     high_vol_mult = st.number_input(t("sidebar.high_volume_multiplier"), value=1.5, step=0.1)
     double_vol_mult = st.number_input(t("sidebar.double_volume_multiplier"), value=1.9, step=0.1)
     
-    # 4. Run
+    # 4. Filter Parameters
+    st.subheader(t("sidebar.filter"))
+    min_turnover = st.number_input(t("sidebar.min_turnover"), value=5.0, step=0.5)
+    max_turnover = st.number_input(t("sidebar.max_turnover"), value=15.0, step=0.5)
+    pick_top_n = st.number_input(t("sidebar.pick_top_n"), value=0, step=1, min_value=0)
+    
+    # 5. Run
     run_btn = st.button(t("sidebar.run"), type="primary")
 
 # Execution Logic
@@ -74,20 +80,29 @@ if run_btn:
             "double_volume_multiplier": double_vol_mult,
         }
         
+        filter_params = {
+            "min_turnover": min_turnover,
+            "max_turnover": max_turnover,
+        }
+        if pick_top_n > 0:
+            filter_params["pick_top_n"] = pick_top_n
+        
         try:
             with st.spinner(t("status.running")):
                 df = run_screener(
                     symbols=symbols,
                     start_date=s_str,
                     end_date=e_str,
-                    signal_params=signal_params
+                    signal_params=signal_params,
+                    filter_params=filter_params
                 )
             
             st.session_state.screener_result = df
             st.session_state.run_params = {
                 "start_date": s_str,
                 "end_date": e_str,
-                "signal_params": signal_params
+                "signal_params": signal_params,
+                "filter_params": filter_params
             }
                 
         except Exception as e:
@@ -120,7 +135,10 @@ if st.session_state.screener_result is not None:
             with st.expander(t("results.repro_meta")):
                 st.json(run_params)
 
-        st.dataframe(df)
+        # Translate columns for display
+        display_df = df.copy()
+        display_df.columns = [t(c) for c in display_df.columns]
+        st.dataframe(display_df)
         
         st.divider()
         st.subheader(t("detail.title"))
@@ -132,6 +150,18 @@ if st.session_state.screener_result is not None:
             selected_symbol = st.selectbox(t("detail.select_symbol"), res_symbols)
             
         if selected_symbol:
+            # Show reasons from result
+            row = df[df["symbol"] == selected_symbol]
+            if not row.empty:
+                latest_row = row.sort_values("date").iloc[-1]
+                if "bullish_score" in latest_row and "bullish_reasons" in latest_row:
+                    c1, c2 = st.columns([1, 4])
+                    with c1:
+                        st.metric(label=t("bullish_score"), value=int(latest_row["bullish_score"]))
+                    with c2:
+                        if latest_row["bullish_reasons"]:
+                            st.info(f"**{t('detail.bullish_reasons')}**: {latest_row['bullish_reasons']}")
+            
             try:
                 # Re-fetch for visualization context
                 full_df = load_or_fetch_daily(selected_symbol)

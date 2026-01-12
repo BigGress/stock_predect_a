@@ -1,0 +1,6 @@
+- [x] Update `market-data` spec to include `turnover` in data schema <!-- id: spec-market-data -->
+- [x] Update `signal-screener` spec to add turnover filtering requirement <!-- id: spec-screener -->
+- [x] Clarify turnover unit and missing-data policy in specs/design <!-- id: spec-turnover-contract -->
+- [x] Implement `turnover` field in market data fetching/processing logic <!-- id: impl-data -->
+- [x] Implement turnover range filtering in signal screener <!-- id: impl-screener -->
+- [x] Verify filtering results with test cases <!-- id: verify -->

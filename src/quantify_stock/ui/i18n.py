@@ -13,6 +13,10 @@ ZH_CN = {
     "sidebar.volume_signals": "成交量信号",
     "sidebar.high_volume_multiplier": "放量倍数阈值",
     "sidebar.double_volume_multiplier": "倍量倍数阈值",
+    "sidebar.filter": "基础过滤",
+    "sidebar.min_turnover": "最小换手率(%)",
+    "sidebar.max_turnover": "最大换手率(%)",
+    "sidebar.pick_top_n": "筛选 Top-N (0 为全部)",
     "sidebar.run": "运行筛选",
     "status.preparing": "正在准备执行...",
     "status.running": "正在运行筛选... 可能需要一些时间。",
@@ -24,11 +28,47 @@ ZH_CN = {
     "results.repro_meta": "查看复现元数据",
     "detail.title": "个股复盘",
     "detail.select_symbol": "选择股票",
+    "detail.bullish_reasons": "看涨理由详情",
     "detail.no_data": "可视化区间内无数据。",
     "error.viz": "可视化错误：{err}",
     "welcome": "### 欢迎\n在左侧选择参数，然后点击 **运行筛选**。",
     "plot.date": "日期",
     "plot.double_vol": "倍量",
+    
+    # Table Headers
+    "symbol": "股票代码",
+    "date": "日期",
+    "open": "开盘价",
+    "high": "最高价",
+    "low": "最低价",
+    "close": "收盘价",
+    "volume": "成交量",
+    "close_qfq": "前复权收盘价",
+    "turnover": "换手率",
+    
+    "bullish_score": "看涨评分",
+    "bullish_reasons": "看涨理由",
+    "bullish_reason_codes": "理由代码",
+    
+    # Volume Signals
+    "shrink_3": "缩量(3日)",
+    "ladder_3": "梯量(3日)",
+    "high_vol_3": "高量(3日)",
+    "low_vol_5": "地量(5日)",
+    "double_vol": "倍量",
+    "flat_vol_3": "平量(3日)",
+    
+    # Context & Trend
+    "trend_up": "上升趋势",
+    "trend_down": "下降趋势",
+    "trend_state": "趋势状态",
+    "position_rank": "位置百分比",
+    "position_low": "低位",
+    "position_high": "高位",
+    "position_state": "位置状态",
+    "ladder_exhausted": "梯量衰竭",
+    "double_breakout": "倍量突破",
+    "double_ma_cross": "均线突破",
 }
 
 

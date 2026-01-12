@@ -7,6 +7,7 @@ from ..data.universe import get_universe
 from ..data.daily_bars import load_or_fetch_daily
 from ..signals.volume_rules import calculate_volume_signals
 from ..signals.context import calculate_context
+from .bullish_picks import add_bullish_picks_fields, select_latest_top_picks
 
 def run_screener(
     symbols: Optional[List[str]] = None,
@@ -16,6 +17,8 @@ def run_screener(
     cache_dir: str = "./data/daily_bars",
     signal_params: Optional[dict] = None,
     context_params: Optional[dict] = None,
+    filter_params: Optional[dict] = None,
+    scoring_params: Optional[dict] = None,
 ) -> pd.DataFrame:
     """
     Run screener for a list of symbols over a date range.
@@ -28,6 +31,8 @@ def run_screener(
         cache_dir: Directory for data cache.
         signal_params: Optional dict of parameters passed to calculate_volume_signals.
         context_params: Optional dict of parameters passed to calculate_context.
+        filter_params: Optional dict for filtering results (e.g. min_turnover, pick_top_n).
+        scoring_params: Optional dict of weights for bullish scoring.
     """
     if symbols is None:
         print("Fetching universe...")
@@ -63,6 +68,22 @@ def run_screener(
                 mask &= (df["date"] >= pd.to_datetime(start_date))
             if end_date:
                 mask &= (df["date"] <= pd.to_datetime(end_date))
+            
+            # 4. Apply value filters
+            if filter_params:
+                # Turnover filter
+                if "min_turnover" in filter_params or "max_turnover" in filter_params:
+                    if "turnover" in df.columns:
+                        # Exclude NaNs if filtering by turnover
+                        mask &= df["turnover"].notna()
+                        
+                        if "min_turnover" in filter_params:
+                            mask &= (df["turnover"] >= filter_params["min_turnover"])
+                        if "max_turnover" in filter_params:
+                            mask &= (df["turnover"] <= filter_params["max_turnover"])
+                    else:
+                        # If filtering by turnover but column missing, exclude all
+                        mask = pd.Series(False, index=df.index)
                 
             df_out = df[mask].copy()
             
@@ -80,6 +101,12 @@ def run_screener(
         return pd.DataFrame()
         
     final_df = pd.concat(results, ignore_index=True)
+    
+    # Apply Top-N filter if requested
+    if filter_params and "pick_top_n" in filter_params:
+        top_n = int(filter_params["pick_top_n"])
+        print(f"Selecting top {top_n} bullish picks...")
+        final_df = select_latest_top_picks(final_df, top_n)
     
     # Reorder columns
     base_cols = ["symbol", "date", "open", "high", "low", "close", "volume"]
