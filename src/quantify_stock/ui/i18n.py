@@ -16,6 +16,8 @@ ZH_CN = {
     "sidebar.filter": "基础过滤",
     "sidebar.min_turnover": "最小换手率(%)",
     "sidebar.max_turnover": "最大换手率(%)",
+    "sidebar.bullish_filter": "看涨筛选",
+    "sidebar.bullish_only": "仅显示看涨候选",
     "sidebar.pick_top_n": "筛选 Top-N (0 为全部)",
     "sidebar.run": "运行筛选",
     "status.preparing": "正在准备执行...",

@@ -26,6 +26,7 @@ def test_screener_smoke(tmp_path):
         "low": 9.0,
         "close": 10.5,
         "volume": 1000.0,
+        "turnover": 5.0,
     })
     # Make some volume signals
     df.loc[98, "volume"] = 2000.0 # Double volume
@@ -49,6 +50,12 @@ def test_screener_smoke(tmp_path):
     
     assert not res.empty
     assert "double_vol" in res.columns
+    
+    # Assert bullish scoring fields are present
+    assert "bullish_score" in res.columns
+    assert "bullish_reasons" in res.columns
+    assert "bullish_reason_codes" in res.columns
+    
     assert len(res) == 100
     
     # Check output file

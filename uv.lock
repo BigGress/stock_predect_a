@@ -2094,7 +2094,7 @@ wheels = [
 [[package]]
 name = "quantify-stock"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "akshare" },
     { name = "matplotlib" },

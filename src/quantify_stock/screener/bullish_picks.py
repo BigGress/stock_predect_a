@@ -166,9 +166,14 @@ def add_bullish_picks_fields(df: pd.DataFrame, config: Optional[Dict[str, int]] 
 
 def select_latest_top_picks(df: pd.DataFrame, top_n: int = 50) -> pd.DataFrame:
     """
-    Select top N picks based on bullish_score.
+    Select top N picks based on bullish_score from the LATEST trading day only.
     """
-    if df.empty or "bullish_score" not in df.columns:
+    if df.empty or "bullish_score" not in df.columns or "date" not in df.columns:
         return pd.DataFrame()
-        
-    return df.sort_values("bullish_score", ascending=False).head(top_n)
+    
+    # Filter to latest trading day
+    latest_date = df["date"].max()
+    latest_df = df[df["date"] == latest_date].copy()
+    
+    # Sort by score descending, take top N
+    return latest_df.sort_values("bullish_score", ascending=False).head(top_n)

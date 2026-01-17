@@ -56,9 +56,14 @@ with st.sidebar:
     st.subheader(t("sidebar.filter"))
     min_turnover = st.number_input(t("sidebar.min_turnover"), value=5.0, step=0.5)
     max_turnover = st.number_input(t("sidebar.max_turnover"), value=15.0, step=0.5)
-    pick_top_n = st.number_input(t("sidebar.pick_top_n"), value=0, step=1, min_value=0)
     
-    # 5. Run
+    # 5. Bullish Filter
+    st.divider()
+    st.subheader(t("sidebar.bullish_filter"))
+    bullish_only = st.checkbox(t("sidebar.bullish_only"), value=True)
+    pick_top_n = st.number_input(t("sidebar.pick_top_n"), value=10, step=1, min_value=0)
+    
+    # 6. Run
     run_btn = st.button(t("sidebar.run"), type="primary")
 
 # Execution Logic
@@ -84,6 +89,8 @@ if run_btn:
             "min_turnover": min_turnover,
             "max_turnover": max_turnover,
         }
+        if bullish_only:
+            filter_params["min_bullish_score"] = 1
         if pick_top_n > 0:
             filter_params["pick_top_n"] = pick_top_n
         

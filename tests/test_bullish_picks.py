@@ -48,8 +48,10 @@ def test_add_bullish_picks_fields_scoring():
     assert "LADDER_EXHAUSTED_RISK" in df.loc[2, "bullish_reason_codes"]
 
 def test_select_latest_top_picks():
+    """Test basic top N selection with date column."""
     df = pd.DataFrame({
         "symbol": ["A", "B", "C"],
+        "date": pd.to_datetime(["2023-01-01", "2023-01-01", "2023-01-01"]),
         "bullish_score": [10, 5, 8]
     })
     
@@ -57,3 +59,35 @@ def test_select_latest_top_picks():
     assert len(top) == 2
     assert top.iloc[0]["symbol"] == "A"
     assert top.iloc[1]["symbol"] == "C"
+
+def test_select_latest_top_picks_only_latest_day():
+    """Test that select_latest_top_picks only returns rows from the latest trading day."""
+    df = pd.DataFrame({
+        "symbol": ["A", "A", "B", "B", "C"],
+        "date": pd.to_datetime(["2023-01-01", "2023-01-02", "2023-01-01", "2023-01-02", "2023-01-02"]),
+        "bullish_score": [10, 5, 8, 12, 3]
+    })
+    
+    top = select_latest_top_picks(df, top_n=2)
+    
+    # Should only contain 2023-01-02 rows
+    assert len(top) == 2
+    assert (top["date"] == pd.to_datetime("2023-01-02")).all()
+    
+    # Top 2 by score from latest day: B(12), A(5)
+    assert top.iloc[0]["symbol"] == "B"
+    assert top.iloc[0]["bullish_score"] == 12
+    assert top.iloc[1]["symbol"] == "A"
+    assert top.iloc[1]["bullish_score"] == 5
+
+def test_select_latest_top_picks_empty_df():
+    """Test handling of empty DataFrame."""
+    df = pd.DataFrame()
+    top = select_latest_top_picks(df, top_n=10)
+    assert top.empty
+
+def test_select_latest_top_picks_missing_columns():
+    """Test handling of missing required columns."""
+    df = pd.DataFrame({"symbol": ["A", "B"]})
+    top = select_latest_top_picks(df, top_n=10)
+    assert top.empty

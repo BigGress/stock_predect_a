@@ -31,7 +31,7 @@ def run_screener(
         cache_dir: Directory for data cache.
         signal_params: Optional dict of parameters passed to calculate_volume_signals.
         context_params: Optional dict of parameters passed to calculate_context.
-        filter_params: Optional dict for filtering results (e.g. min_turnover, pick_top_n).
+        filter_params: Optional dict for filtering results (e.g. min_turnover, pick_top_n, min_bullish_score).
         scoring_params: Optional dict of weights for bullish scoring.
     """
     if symbols is None:
@@ -62,6 +62,10 @@ def run_screener(
             df = calculate_volume_signals(df, **s_params)
             df = calculate_context(df, **c_params)
             
+            # 2.5 Calculate bullish scoring and reasons
+            sc_params = scoring_params or {}
+            df = add_bullish_picks_fields(df, config=sc_params)
+            
             # 3. Filter for output date range
             mask = pd.Series(True, index=df.index)
             if start_date:
@@ -85,6 +89,12 @@ def run_screener(
                         # If filtering by turnover but column missing, exclude all
                         mask = pd.Series(False, index=df.index)
                 
+                # Bullish score filter
+                if "min_bullish_score" in filter_params:
+                    if "bullish_score" in df.columns:
+                        mask &= (df["bullish_score"] >= filter_params["min_bullish_score"])
+                    # If column missing, no filtering (keep all)
+                
             df_out = df[mask].copy()
             
             if df_out.empty:
@@ -105,7 +115,7 @@ def run_screener(
     # Apply Top-N filter if requested
     if filter_params and "pick_top_n" in filter_params:
         top_n = int(filter_params["pick_top_n"])
-        print(f"Selecting top {top_n} bullish picks...")
+        print(f"Selecting top {top_n} bullish picks from latest day...")
         final_df = select_latest_top_picks(final_df, top_n)
     
     # Reorder columns
