@@ -37,3 +37,13 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["quantify_stock"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quantify_stock"]
+
+[tool.hatch.build]
+include = [
+  "README.md",
+  "pyproject.toml",
+  "src/quantify_stock/**",
+]
